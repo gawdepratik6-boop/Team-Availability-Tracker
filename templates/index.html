@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Team Availability Tracker</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>Team Availability Dashboard</h1>
+            <p>Toggle team members to update their live availability status.</p>
+        </header>
+
+        <div class="stats-row">
+            <div class="stat-box">
+                <span class="stat-label">Total Members</span>
+                <span class="stat-value" id="total-count">{{ total_count }}</span>
+            </div>
+            <div class="stat-box available-box">
+                <span class="stat-label">Available</span>
+                <span class="stat-value" id="available-count">{{ available_count }}</span>
+            </div>
+            <div class="stat-box unavailable-box">
+                <span class="stat-label">Unavailable</span>
+                <span class="stat-value" id="unavailable-count">{{ unavailable_count }}</span>
+            </div>
+        </div>
+
+        <form class="add-form" action="{{ url_for('add_user') }}" method="POST">
+            <input type="text" name="name" placeholder="Member Name" required>
+            <input type="text" name="role" placeholder="Role (e.g. Developer)" required>
+            <button type="submit">Add Member</button>
+        </form>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Availability</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                    <tr id="row-{{ user['id'] }}" class="{% if user['is_available'] %}row-available{% else %}row-unavailable{% endif %}">
+                        <td class="user-name">{{ user['name'] }}</td>
+                        <td class="user-role">{{ user['role'] }}</td>
+                        <td>
+                            {% if user['is_available'] %}
+                            <span id="badge-{{ user['id'] }}" class="badge badge-available">Available</span>
+                            {% else %}
+                            <span id="badge-{{ user['id'] }}" class="badge badge-unavailable">Unavailable</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <label class="switch">
+                                <input
+                                    type="checkbox"
+                                    class="availability-toggle"
+                                    data-user-id="{{ user['id'] }}"
+                                    {% if user['is_available'] %}checked{% endif %}
+                                >
+                                <span class="slider"></span>
+                            </label>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const toggles = document.querySelectorAll(".availability-toggle");
+
+        toggles.forEach(function (toggle) {
+            toggle.addEventListener("change", function () {
+                const userId = this.getAttribute("data-user-id");
+                const isAvailable = this.checked;
+                const checkbox = this;
+
+                checkbox.disabled = true;
+
+                fetch("/toggle/" + userId, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({ is_available: isAvailable })
+                })
+                .then(function (response) {
+                    if (!response.ok) {
+                        throw new Error("Failed to update status");
+                    }
+                    return response.json();
+                })
+                .then(function (data) {
+                    const row = document.getElementById("row-" + userId);
+                    const badge = document.getElementById("badge-" + userId);
+
+                    if (data.is_available) {
+                        row.classList.remove("row-unavailable");
+                        row.classList.add("row-available");
+                        badge.classList.remove("badge-unavailable");
+                        badge.classList.add("badge-available");
+                        badge.textContent = "Available";
+                    } else {
+                        row.classList.remove("row-available");
+                        row.classList.add("row-unavailable");
+                        badge.classList.remove("badge-available");
+                        badge.classList.add("badge-unavailable");
+                        badge.textContent = "Unavailable";
+                    }
+
+                    checkbox.checked = data.is_available;
+                    document.getElementById("available-count").textContent = data.available_count;
+                    document.getElementById("unavailable-count").textContent = data.unavailable_count;
+                })
+                .catch(function () {
+                    checkbox.checked = !isAvailable;
+                    alert("Could not update availability. Please try again.");
+                })
+                .finally(function () {
+                    checkbox.disabled = false;
+                });
+            });
+        });
+    </script>
+</body>
+</html>
