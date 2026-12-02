@@ -28,12 +28,12 @@ def init_db():
     count = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
     if count == 0:
         sample_users = [
-            ("Aarav Sharma", "Frontend Developer", 1),
-            ("Priya Patel", "Backend Developer", 1),
-            ("Rohan Verma", "UI/UX Designer", 0),
-            ("Sneha Kulkarni", "QA Tester", 1),
-            ("Vikram Nair", "Database Admin", 0),
-            ("Ananya Joshi", "Project Lead", 1),
+            ("Pratik Gawde", "Frontend Developer", 1),
+            ("Rohan Gawde", "Backend Developer", 1),
+            ("Aryan Birmole", "UI/UX Designer", 0),
+            ("Deepak Kushwaha", "QA Tester", 1),
+            ("Krishna Nag", "Database Admin", 0),
+            ("Ansh Ashwin", "Project Lead", 1),
         ]
         conn.executemany(
             "INSERT INTO users (name, role, is_available) VALUES (?, ?, ?)",
